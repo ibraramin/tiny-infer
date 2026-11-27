@@ -8,18 +8,14 @@
 
 It is built for developers who want a compact inference path they can read end to end, from bytes on disk to streamed token ids, and check against a pinned reference implementation.
 
-<video src="demo.mp4" autoplay loop muted playsinline width="100%"></video>
+[![Launch video](docs/assets/brag.jpg)](docs/assets/brag.mp4)
 
-[GIF version](demo.gif)
+https://github.com/ibraramin/tiny-infer/raw/main/docs/assets/brag.mp4
 
-*Real terminal capture of a pinned-GGUF Qwen2.5-0.5B generation followed by the parity gate. Command output is real; captions and on-screen dwell time are presentation-only.*
-
-[![Launch video](https://github.com/ibraramin/tiny-infer/releases/download/v0.1.0/brag.jpg)](https://github.com/ibraramin/tiny-infer/releases/download/v0.1.0/brag.mp4)
-
-[Watch the 20-second launch video](https://github.com/ibraramin/tiny-infer/releases/download/v0.1.0/brag.mp4)
 
 ![Project showcase](https://github.com/ibraramin/tiny-infer/releases/download/v0.1.0/showcase.gif)
 
+The launch video is an abstract walk from a local GGUF file to a streamed token, with a pinned llama.cpp f16 reference trace converging onto the tiny-infer trace. The figures on screen come from `results/parity.json`; the waveform is illustrative. The showcase above is a terminal recording of a pinned-GGUF Qwen2.5-0.5B generation followed by the parity gate.
 
 ## Key capabilities
 
