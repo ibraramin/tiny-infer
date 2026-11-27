@@ -159,3 +159,7 @@ MIT. See [LICENSE](LICENSE). The Qwen2.5 GGUF model is Apache-2.0 and supplied b
 - [Benchmark write-up](blog/benchmark.md)
 - [Parity data](results/parity.json)
 - [Releases and tags](https://github.com/ibraramin/tiny-infer/tags)
+
+<!-- VIDEO RENDER TEST -->
+<video src="https://github.com/ibraramin/tiny-infer/raw/main/docs/assets/brag.mp4" controls width="640"></video>
+<video src="https://raw.githubusercontent.com/ibraramin/tiny-infer/main/docs/assets/brag.mp4" controls width="640"></video>
