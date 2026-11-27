@@ -10,7 +10,7 @@ It is built for developers who want a compact inference path they can read end t
 
 [![Launch video](docs/assets/brag.jpg)](docs/assets/brag.mp4)
 
-https://github.com/ibraramin/tiny-infer/raw/main/docs/assets/brag.mp4
+https://github.com/user-attachments/assets/c18e8284-7f8d-46ed-a8eb-efb037034a02
 
 
 ![Project showcase](https://github.com/ibraramin/tiny-infer/releases/download/v0.1.0/showcase.gif)
@@ -159,5 +159,3 @@ MIT. See [LICENSE](LICENSE). The Qwen2.5 GGUF model is Apache-2.0 and supplied b
 - [Benchmark write-up](blog/benchmark.md)
 - [Parity data](results/parity.json)
 - [Releases and tags](https://github.com/ibraramin/tiny-infer/tags)
-
-https://media.githubusercontent.com/media/ibraramin/tiny-infer/main/docs/assets/brag.mp4
