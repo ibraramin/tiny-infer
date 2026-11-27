@@ -1,0 +1,25 @@
+[package]
+name = "tiny-infer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A from-scratch Rust LLM inference engine: Q4_0/Q8_0, KV-cache, sampling, streaming"
+repository = "https://github.com/ibraramin/tiny-infer"
+readme = "README.md"
+keywords = ["inference", "quantization", "llm", "rust"]
+categories = ["science"]
+
+[lib]
+name = "tiny_infer"
+path = "src/lib.rs"
+
+[[bench]]
+name = "microbench"
+harness = false
+
+[dependencies]
+# Reuse the Phase 2 tokenizer from the registry (same crate as ../bpe-rs, no duplication).
+# Registry resolution keeps a standalone checkout and CI buildable without a sibling path.
+byte-bpe = "0.1.1"
+
+[dev-dependencies]

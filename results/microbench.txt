@@ -1,0 +1,10 @@
+# tiny-infer microbenchmarks (build bursts 1-2)
+
+Method: std::time::Instant, release profile, single process, synthetic inputs.
+Not the headline parity benchmark; see ADR for the measurement plan.
+
+- matmul_128x128x128: 252811.4 ns/iter (50 iterations)
+- matmul_simd_128x128x128 (avx2): 300285.0 ns/iter (50 iterations)
+- matvec_transposed_simd_896x896 (avx2): 92522.6 ns/iter (50 iterations)
+- dequant_q4_0_131072_values: 86571.1 ns/iter (50 iterations)
+- rope_4x64: 1883.2 ns/iter (50 iterations)

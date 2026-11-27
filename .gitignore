@@ -1,0 +1,8 @@
+/target/
+__pycache__/
+*.pyc
+*.gguf
+*.safetensors
+*.bin
+*.pt
+.DS_Store

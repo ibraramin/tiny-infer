@@ -1,0 +1,5 @@
+Hello
+The capital of France is
+1 + 1 =
+Rust is a programming language for
+The quick brown fox jumps over the lazy dog

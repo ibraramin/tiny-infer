@@ -1,0 +1,138 @@
+{
+  "artifact": "tiny-infer parity vs pinned llama.cpp",
+  "engine": "tiny-infer",
+  "baseline": "llama.cpp",
+  "baseline_quant": "f16 GGUF (qwen2.5-0.5b-instruct-fp16.gguf)",
+  "pinned_llama_commit": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+  "model_sha256": "8e0ae26000627ed62de0e78e41860af70094558b9d2913385c842a6aa06cf3fc",
+  "threads": 4,
+  "context": 512,
+  "throughput": {
+    "method": "greedy decode of 32 tokens, first prompt, same threads/quant/context",
+    "llama_tok_s": 41.3473,
+    "tiny_tok_s": 8.87,
+    "tiny_over_llama": 0.21452428574538118,
+    "claim": "no speedup claimed; throughput reported only for transparency"
+  },
+  "thresholds": {
+    "max_abs_diff": 0.05,
+    "mean_kl": 0.01,
+    "top1_agreement": 1.0,
+    "top5_overlap": 0.8
+  },
+  "aggregate": {
+    "prompts_compared": 5,
+    "vocab_size": 151936,
+    "worst_max_abs_diff": 0.043728589999999734,
+    "mean_abs_diff": 0.003023144381568638,
+    "mean_kl": 3.297232810902292e-06,
+    "mean_cosine": 0.9999986236396767,
+    "top1_agreement": 1.0,
+    "mean_top5_overlap": 1.0
+  },
+  "per_prompt": [
+    {
+      "index": 0,
+      "prompt": "Hello",
+      "token_ids": [
+        9707
+      ],
+      "max_abs_diff": 0.002106190000000119,
+      "mean_abs_diff": 0.00037857168127028575,
+      "rmse": 0.00046684136463141166,
+      "kl_llama_to_tiny": 6.118606512903627e-08,
+      "cosine": 0.999999994503904,
+      "llama_top1": 271,
+      "tiny_top1": 271,
+      "top1_match": true,
+      "top5_overlap": 1.0
+    },
+    {
+      "index": 1,
+      "prompt": "The capital of France is",
+      "token_ids": [
+        785,
+        6722,
+        315,
+        9625,
+        374
+      ],
+      "max_abs_diff": 0.013799667999998988,
+      "mean_abs_diff": 0.0027102604480693715,
+      "rmse": 0.003313703003483273,
+      "kl_llama_to_tiny": 2.5313431187156117e-06,
+      "cosine": 0.9999997279356218,
+      "llama_top1": 12095,
+      "tiny_top1": 12095,
+      "top1_match": true,
+      "top5_overlap": 1.0
+    },
+    {
+      "index": 2,
+      "prompt": "1 + 1 =",
+      "token_ids": [
+        16,
+        488,
+        220,
+        16,
+        284
+      ],
+      "max_abs_diff": 0.023748875000000336,
+      "mean_abs_diff": 0.0031668035574448096,
+      "rmse": 0.004153489949077456,
+      "kl_llama_to_tiny": 8.746262075529647e-07,
+      "cosine": 0.9999986980265037,
+      "llama_top1": 220,
+      "tiny_top1": 220,
+      "top1_match": true,
+      "top5_overlap": 1.0
+    },
+    {
+      "index": 3,
+      "prompt": "Rust is a programming language for",
+      "token_ids": [
+        49,
+        590,
+        374,
+        264,
+        15473,
+        4128,
+        369
+      ],
+      "max_abs_diff": 0.012156009999999995,
+      "mean_abs_diff": 0.0020488859242192153,
+      "rmse": 0.002562282365882285,
+      "kl_llama_to_tiny": 1.8058154433434434e-06,
+      "cosine": 0.9999997839482583,
+      "llama_top1": 4378,
+      "tiny_top1": 4378,
+      "top1_match": true,
+      "top5_overlap": 1.0
+    },
+    {
+      "index": 4,
+      "prompt": "The quick brown fox jumps over the lazy dog",
+      "token_ids": [
+        785,
+        3974,
+        13876,
+        38835,
+        34208,
+        916,
+        279,
+        15678,
+        5562
+      ],
+      "max_abs_diff": 0.043728589999999734,
+      "mean_abs_diff": 0.006811200296839507,
+      "rmse": 0.008677968314075857,
+      "kl_llama_to_tiny": 1.1213193219770402e-05,
+      "cosine": 0.9999949137840956,
+      "llama_top1": 11,
+      "tiny_top1": 11,
+      "top1_match": true,
+      "top5_overlap": 1.0
+    }
+  ],
+  "parity_passed": true
+}
