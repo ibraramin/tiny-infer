@@ -2,124 +2,108 @@
 
 [![CI](https://github.com/ibraramin/tiny-infer/actions/workflows/ci.yml/badge.svg)](https://github.com/ibraramin/tiny-infer/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![publish dry-run](https://img.shields.io/badge/publish%20dry--run-PASS-brightgreen)](docs/adr/deep-flagship.md)
 
-A from-scratch Rust LLM inference engine. **All four bursts are implemented**: GGUF loader, one
-dense Qwen2.5 decoder, prefill/decode, CPU SIMD, streaming HTTP/SSE, a measured parity benchmark
-vs pinned llama.cpp f16, an independently verified tokenizer, and a release bundle (CI, MIT
-license, `v0.1.0` tag, demo GIF). See
-`docs/adr/deep-flagship.md` for the selection, the oracle challenge and the benchmark plan, and
-`blog/benchmark.md` for the real results.
+A from-scratch Rust LLM inference engine that loads Qwen2.5 GGUF models on CPU and generates tokens end to end — parser, transformer math, quantization, sampling and a streaming server — with no inference framework.
 
-> Published to `github.com/ibraramin/tiny-infer` on 2026-11-27 on explicit owner approval. The
-> `v0.1.0` tag is a point-in-time release marker at this commit — there is **no hosted deployment
-> or live inference URL**; this is a local inference engine whose showcase is this repository, the
-> real `demo.gif`, and the measured results. No crate was uploaded to crates.io.
+<video src="demo.mp4" autoplay loop muted playsinline width="100%"></video>
 
-## Status
+[GIF version](demo.gif)
 
-| Burst | Content | State |
-|---|---|---|
-| 1 | ADR, gate, scaffold, tensor ops, Q4_0/Q8_0 dequant, KV-cache, sampling, tests | DONE |
-| 2 | GGUF loader, one dense decoder (Qwen2.5-0.5B), prefill/decode, CPU SIMD, streaming HTTP/SSE | DONE |
-| 3 | Parity-vs-llama.cpp benchmark, `results/`, `blog/benchmark.md` | DONE |
-| 4 | CI badge, MIT release tag `v0.1.0`, demo GIF, parallel review panel | DONE (tagged `v0.1.0` on owner approval 2026-11-26; repo published 2026-11-27) |
-| 5 | Independent tokenizer differential + NaN/Inf falsification + publish-readiness | DONE (5/5 exact id match vs pinned llama.cpp; 9-case parity falsification gate) |
+*Real terminal capture of a pinned-GGUF Qwen2.5-0.5B generation followed by the parity gate. Command output is real; captions and on-screen dwell time are presentation-only.*
 
-## What exists (bursts 1-3)
+## What it does
 
-- `src/gguf.rs` — dependency-free GGUF v3 parser: metadata types, tensor infos, aligned data
-  offsets, Q4_0/Q8_0/F16/F32 tensor views. Tests synthesize tiny GGUF buffers in memory.
-- `src/model.rs` — one dense Qwen2.5 decoder: embedding, RMSNorm, grouped-query attention with
-  per-layer KV-cache, SwiGLU FFN, LM head; `prefill`, `forward`, seeded `generate`. GGUF
-  `[out, in]` weights are contracted with `matvec_transposed`; rotary embedding uses the
-  **split-half** convention required by Qwen2.5/llama.cpp (the burst-1 `ops::rope` helper uses
-  adjacent pairs and is deliberately not used by the decoder).
-- `src/simd.rs` — AVX2/FMA matmul and decoder matvec with runtime feature detection and a
-  portable scalar fallback; wired into every linear layer. `simd_backend()` reports the
-  active kernel. `src/lib.rs` denies unsafe crate-wide; only this module opts back in narrowly.
-- `src/tokenizer.rs` — thin adapter that **reuses the Phase 2 `byte-bpe` crate** (registry
-  dependency since burst 4, no tokenizer duplication). GGUF token tables are normalized to
-  byte-bpe's byte-prefix layout
-  and token ids are remapped back to GGUF ids (`encode_gguf`/`decode_gguf`); unsupported layouts
-  return a descriptive error rather than a silently wrong tokenizer.
-- `src/server.rs` + `src/main.rs` — dependency-free HTTP/1.1 SSE server (`GET /generate?...`,
-  `data:` frames + `[DONE]`) and a hand-parsed CLI; no model is downloaded or committed.
+- **GGUF v3 parser** (`src/gguf.rs`) — dependency-free reader for metadata, tensor infos and aligned data offsets, with Q4_0/Q8_0/F16/F32 tensor views; malformed input returns errors instead of panicking.
+- **Dense Qwen2.5 decoder** (`src/model.rs`) — embeddings, RMSNorm, grouped-query attention with a per-layer KV cache, SwiGLU FFN and LM head; prefill plus incremental decode with split-half rotary embedding.
+- **Quantization** (`src/quant.rs`) — llama.cpp-compatible Q4_0/Q8_0 block dequantization into row-major `f32` weights.
+- **CPU SIMD** (`src/simd.rs`) — AVX2/FMA matmul and decoder matvec with runtime feature detection and a portable scalar fallback; `unsafe` is denied crate-wide and opted into only in this module.
+- **Tokenizer adapter** (`src/tokenizer.rs`) — normalizes GGUF token tables and remaps token ids back to GGUF ids. It **reuses the [`byte-bpe`](https://crates.io/crates/byte-bpe) registry crate** rather than duplicating a tokenizer; unsupported layouts return a descriptive error.
+- **Serving and CLI** (`src/server.rs`, `src/main.rs`) — dependency-free HTTP/1.1 server-sent events (`GET /generate`, `data:` frames and `[DONE]`) and a hand-written CLI; no model is downloaded or embedded.
+- **Seeded sampling** (`src/sampling.rs`) — deterministic temperature and nucleus (top-p) sampling from a seeded xorshift64* generator for reproducible runs.
 
-### Run
+Model weights are supplied by the user and gitignored; nothing is committed to the repository.
+
+## Quick start
 
 ```bash
 cargo test
-cargo bench                      # writes results/microbench.txt
-cargo run --release -- --model /path/to/qwen2.5-0.5b-Q4_0.gguf --prompt "Hello" --max-tokens 32
-cargo run --release -- --model /path/to/qwen2.5-0.5b-Q4_0.gguf --port 8080
+cargo build --release
+
+# Download a Qwen2.5-0.5B GGUF (Apache-2.0) yourself; weights are gitignored.
+curl -L -o qwen2.5-0.5b-instruct-fp16.gguf \
+  'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-fp16.gguf?download=true'
+sha256sum qwen2.5-0.5b-instruct-fp16.gguf
+# expect 8e0ae26000627ed62de0e78e41860af70094558b9d2913385c842a6aa06cf3fc
+
+# CLI generation
+cargo run --release -- --model ./qwen2.5-0.5b-instruct-fp16.gguf --prompt "Hello" --max-tokens 32
+
+# SSE server, then stream from another terminal
+cargo run --release -- --model ./qwen2.5-0.5b-instruct-fp16.gguf --port 8080
 curl -N 'http://127.0.0.1:8080/generate?prompt=Hello&max_tokens=32'
 ```
 
-From a source workspace with `scripts/gates/task-gate.sh`, the full Definition of Done is
-`cargo test --quiet`, `cargo bench --quiet`, `python3 tools/parity.py check`,
-`python3 tools/test_parity_check.py`, and `cargo publish --dry-run --allow-dirty`.
+Supported on-disk quantizations: Q4_0, Q8_0, F16 and F32.
 
-Model weights are deliberately gitignored. Download a Qwen2.5-0.5B GGUF (Apache-2.0) separately
-and record the URL/license; supported quantizations are Q4_0/Q8_0/F16/F32.
+## Verified correctness
 
-## Demo
+The headline claim is **numerical parity** against pinned llama.cpp f16 (commit `b1b770d`, Qwen2.5-0.5B fp16 GGUF, 4 threads, context 512, 5 fixed prompts), not speed.
 
-[`demo.gif`](demo.gif) is a 20-40s terminal capture of a **real** Qwen2.5-0.5B fp16 generation
-(pinned GGUF sha256 `8e0ae26000627ed62de0e78e41860af70094558b9d2913385c842a6aa06cf3fc`) followed
-by `python3 tools/parity.py check`. Command output is captured from a real run, never invented;
-short captions and on-screen dwell times are descriptive/presentation-only. Regenerate with:
+| Check | Result |
+|---|---|
+| Top-1 agreement | 5/5 |
+| Top-5 overlap | 5/5 |
+| Mean KL divergence | 3.3e-6 |
+| Worst single-logit absolute difference | 0.0437 |
+| Mean cosine similarity | 0.9999986 |
+| Tokenizer differential vs pinned llama.cpp tokenizer | 5/5 exact token-id match, 5/5 decode round-trips |
+| Parity-gate falsification | 9 cases pass |
+
+Raw data and method: [`results/parity.json`](results/parity.json), [`results/parity.txt`](results/parity.txt), [`results/tokenizer-verification.md`](results/tokenizer-verification.md) and [`blog/benchmark.md`](blog/benchmark.md). The tokenizer check runs the adapter's own `encode_gguf` against the pinned llama.cpp tokenizer on the real GGUF, so tokenization is verified independently of the logit comparison (where both engines receive identical token ids).
+
+## Performance (honest)
+
+Greedy decode of 32 tokens on the first prompt at equal threads, quantization and context: **tiny-infer 8.87 tok/s** vs **llama.cpp 41.35 tok/s** — **21.5%** of the reference throughput. **No speedup is claimed.** Throughput is reported only for transparency; the claim is numerical parity with the reference. Numbers from [`results/parity.json`](results/parity.json).
+
+## Architecture
+
+A small, layered crate rooted at `src/lib.rs` (all modules exported, `unsafe` denied crate-wide):
+
+| File | Role |
+|---|---|
+| `src/lib.rs` | Crate root; module exports and version constant |
+| `src/main.rs` | CLI argument parsing and SSE server entry point |
+| `src/gguf.rs` | GGUF v3 metadata and tensor reader |
+| `src/quant.rs` | Q4_0/Q8_0 dequantization and F16/F32 conversion |
+| `src/ops.rs` | Minimal row-major `f32` numerical operators |
+| `src/model.rs` | Dense Qwen2.5 decoder, prefill and generation |
+| `src/kv_cache.rs` | Incremental per-layer key/value cache |
+| `src/simd.rs` | AVX2/FMA kernels with runtime detection and scalar fallback |
+| `src/tokenizer.rs` | `byte-bpe`-backed GGUF tokenizer adapter |
+| `src/sampling.rs` | Seeded temperature/top-p sampling |
+| `src/server.rs` | HTTP/1.1 transport and server-sent events |
+
+## Limitations
+
+- One dense decoder only (Qwen2.5-0.5B); no MoE, multimodal, paged attention, continuous batching or multi-architecture parity.
+- CPU only: no GPU (CUDA/Metal), no wasm target; non-x86 architectures fall back to the scalar kernel.
+- Parity is measured on one machine over a fixed 5-prompt suite — not a full perplexity sweep.
+- Model weights are not committed; the user downloads a GGUF and supplies it locally.
+- No hosted deployment or live inference URL — this repository is the artifact.
+
+## Reproduce
 
 ```bash
-python3 tools/make_demo_gif.py --model /path/to/qwen2.5-0.5b-instruct-fp16.gguf
-python3 tools/test_parity_check.py    # falsification tests for the parity gate
+cargo test --quiet
+cargo bench --quiet
+python3 tools/parity.py check
+python3 tools/test_parity_check.py
 ```
 
-## Honest benchmark policy
+`python3 tools/parity.py check` re-verifies the committed report against the pre-registered thresholds, and `tools/test_parity_check.py` falsifies that gate — both run from the checked-in `results/` files without a model. `python3 tools/verify_tokenizer.py` regenerates the tokenizer differential and needs the local pinned GGUF and a built llama.cpp oracle.
 
-The headline result is **numerical parity**, not speed: logits and sampling distributions must
-match llama.cpp f16 over a fixed prompt suite, with throughput reported only as "within X% at
-equal quant/threads/context." Publish the pinned llama.cpp commit, hardware, quant, threads,
-context, raw JSON and exact commands. No invented numbers, no placeholders in the README/blog.
+## License
 
-`results/microbench.txt` holds synthetic microbenchmarks only — **not** the headline benchmark.
-They are printed as measured; on this machine the AVX2 matmul was *slower* than the scalar
-reference at 128³, so no speedup is claimed.
+MIT — see [LICENSE](LICENSE). Model weights are Apache-2.0 and supplied by the user; none are committed.
 
-**Measured burst-3 result (see `blog/benchmark.md`):** against pinned llama.cpp `v1.0.0`
-f16 (commit `b1b770d`) on Qwen2.5-0.5B fp16 GGUF, 4 threads, context 512, 5 prompts:
-top-1 and top-5 agreement 5/5, mean KL 3.3e-6, worst single-logit difference 0.0437,
-cosine 0.9999986. Greedy decode throughput was 8.87 tok/s here vs llama.cpp's 41.35
-tok/s (21.5%) — **no speedup is claimed**; the claim is numerical parity. Raw data:
-`results/parity.json`, `results/parity.txt`. Run `python3 tools/parity.py check` to
-re-verify the pre-registered thresholds.
-
-## Hard non-goals (scope caps)
-
-No MoE, multimodal, paged attention, GPU/CUDA/Metal, continuous batching, multi-architecture
-parity, and no committed model weights. One dense decoder only (Qwen2.5-0.5B, Apache-2.0 GGUF).
-
-## Known limits
-
-- Parity against llama.cpp f16 **is measured** (burst 3) with pinned commit/quant/threads/context;
-  both engines are fed the same token ids, so the byte-bpe adapter's own tokenization remains a
-  separate verification item. That gap is now closed by an independent differential against the
-  pinned llama.cpp tokenizer on the real GGUF — see `results/tokenizer-verification.md` (5/5 exact
-  id match + decode round-trips) and regenerate with `python3 tools/verify_tokenizer.py`. GGUF
-  dims are `[ne0, ne1]` (ggml order); `GgufTensorSource`
-  validates that order and passes flat bytes through unchanged. Qwen2.5 QKV biases are now
-  loaded (optional) and applied before RoPE.
-- GGUF token tables are normalized into byte-bpe's merge-order vocabulary (`256+rank`) and ids
-  are remapped back to GGUF ids; Qwen's GPT-2 byte alphabet is inverted to raw bytes. A merge
-  whose parents are not already known returns an error instead of guessing. Byte-fallback tokens
-  that resolve to invalid UTF-8 still error on decode (no lossy decoding yet).
-- aarch64 falls back to the portable scalar kernel (no NEON kernel yet).
-- Crate publication: the owner chose N/A on 2026-11-26 when the dry run exited 101; that premise
-  became stale the same day when the other writer published `byte-bpe` v0.1.1 (crates.io API
-  `max_version = 0.1.1`). **On new evidence the owner reinstated the publish check**: the
-  dependency now resolves from the registry (a standalone checkout builds in CI), and
-  `cargo publish --dry-run --allow-dirty` exits **0** (34 files packaged; upload aborted by the
-  dry run). No real `cargo publish` has been performed — the repository is public, but this crate
-  is not on crates.io.
-
-[owner: orchestrator]
+v0.1.0 is a point-in-time tag; no crate was published to crates.io.

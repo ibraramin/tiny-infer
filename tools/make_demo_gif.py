@@ -134,7 +134,7 @@ def main():
           f"   mean KL: {agg['mean_kl']:.1e}   cosine: {agg['mean_cosine']:.7f}",
           f"{tput['tiny_tok_s']:.2f} vs {tput['llama_tok_s']:.2f} tok/s"
           f" ({tput['tiny_over_llama']:.1%}) -- no speedup claimed",
-          "MIT license | v0.1.0 tag pending owner approval | raw data in results/parity.json"], 4000),
+          "MIT license | published github.com/ibraramin/tiny-infer | raw data in results/parity.json"], 4000),
     ]
 
     frames = [frame(title, lines, duration) for title, lines, duration in slides]
